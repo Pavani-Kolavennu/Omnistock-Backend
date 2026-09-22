@@ -1,0 +1,39 @@
+# Eclipse / STS metadata
+.metadata/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Build files
+target/
+bin/
+out/
+
+# Compiled files
+*.class
+
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+
+# Temporary files
+*.tmp
+*.temp
