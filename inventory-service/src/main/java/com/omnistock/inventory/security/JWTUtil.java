@@ -16,7 +16,7 @@ public class JWTUtil {
     private final SecretKey key;
 
     public JWTUtil(
-            @Value("${jwt.secret:omnistock-development-secret-key-which-is-long}") String secret) {
+            @Value("${jwt.secret}") String secret) {
 
         key = Keys.hmacShaKeyFor(
                 secret.getBytes(StandardCharsets.UTF_8));
