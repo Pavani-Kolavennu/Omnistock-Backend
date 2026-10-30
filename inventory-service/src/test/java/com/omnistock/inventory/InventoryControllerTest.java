@@ -59,4 +59,23 @@ class InventoryControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.productId").value(7));
     }
+
+    @Test
+    void saveRejectsBlankWarehouse() throws Exception {
+        mockMvc.perform(post("/inventory/save")
+                        .contentType("application/json")
+                        .content("{\"productId\":7,\"warehouse\":\"\",\"quantity\":10}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void reserveRequiresWarehouseAndQuantityParameters() throws Exception {
+        mockMvc.perform(put("/inventory/7/reserve")
+                        .param("warehouse", "WH-A"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
 }

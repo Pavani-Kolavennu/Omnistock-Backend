@@ -74,4 +74,40 @@ class ProductServiceTest {
 
         verify(repository).delete(product);
     }
+
+    @Test
+    void createBuildsAndSavesProductFromRequest() {
+        ProductRequest request = mock(ProductRequest.class);
+        when(request.getName()).thenReturn("Mouse");
+        when(request.getDescription()).thenReturn("Wireless");
+        when(request.getPrice()).thenReturn(30);
+        when(request.getCategory()).thenReturn("Accessories");
+        when(repository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Product result = service.create(request);
+
+        assertEquals("Mouse", result.getName());
+        assertEquals("Wireless", result.getDescription());
+        assertEquals(30, result.getPrice());
+        verify(repository).save(any(Product.class));
+    }
+
+    @Test
+    void updateMissingProductThrowsAndDoesNotSave() {
+        ProductRequest request = mock(ProductRequest.class);
+        when(repository.findById(99)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class, () -> service.update(99, request));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void deleteMissingProductThrowsAndDoesNotDelete() {
+        when(repository.findById(99)).thenReturn(Optional.empty());
+
+        assertThrows(ResponseStatusException.class, () -> service.delete(99));
+
+        verify(repository, never()).delete(any());
+    }
 }

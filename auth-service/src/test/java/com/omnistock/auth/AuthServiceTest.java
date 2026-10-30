@@ -108,4 +108,34 @@ class AuthServiceTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
     }
+
+    @Test
+    void loginRejectsIncorrectPassword() {
+        LoginRequest request = mock(LoginRequest.class);
+        User user = new User("alice", encoder.encode("Password1!"), "CUSTOMER");
+        when(request.getUsername()).thenReturn("alice");
+        when(request.getPassword()).thenReturn("WrongPassword1!");
+        when(repository.findByUsername("alice")).thenReturn(Optional.of(user));
+
+        ResponseStatusException exception =
+                assertThrows(ResponseStatusException.class, () -> service.login(request));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
+        verifyNoInteractions(jwtUtil);
+    }
+
+    @Test
+    void registerAcceptsManagerRole() {
+        RegisterRequest request = new RegisterRequest();
+        request.setUsername("manager");
+        request.setPassword("Password1!");
+        request.setRole("MANAGER");
+        when(repository.findByUsername("manager")).thenReturn(Optional.empty());
+
+        service.register(request);
+
+        verify(repository).save(argThat(user ->
+                user.getRole().equals("MANAGER")
+                        && !user.getPassword().equals("Password1!")));
+    }
 }

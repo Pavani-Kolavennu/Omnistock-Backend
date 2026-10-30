@@ -54,4 +54,29 @@ class ProductControllerTest {
 
         verify(service).delete(4);
     }
+
+    @Test
+    void updateReturnsUpdatedProduct() throws Exception {
+        when(service.update(eq(4), any(ProductRequest.class)))
+                .thenReturn(new Product("Updated", "Updated description", 75, "Tools"));
+
+        mockMvc.perform(put("/products/4")
+                        .contentType("application/json")
+                        .content("{\"name\":\"Updated\",\"description\":\"Updated description\",\"price\":75,\"category\":\"Tools\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated"))
+                .andExpect(jsonPath("$.price").value(75));
+
+        verify(service).update(eq(4), any(ProductRequest.class));
+    }
+
+    @Test
+    void createRejectsBlankName() throws Exception {
+        mockMvc.perform(post("/products/create")
+                        .contentType("application/json")
+                        .content("{\"name\":\"\",\"description\":\"USB\",\"price\":50,\"category\":\"Accessories\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
 }

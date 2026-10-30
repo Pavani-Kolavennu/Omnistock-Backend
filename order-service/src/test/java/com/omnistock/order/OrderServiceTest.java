@@ -55,4 +55,48 @@ class OrderServiceTest {
         assertTrue(service.findAll().isEmpty());
         verify(repository).findAll();
     }
+
+    @Test
+    void productClientFailurePreventsReservationAndSave() {
+        OrderRequest request = mock(OrderRequest.class);
+        when(request.getProductId()).thenReturn(3);
+        when(productClient.find(3)).thenThrow(new IllegalStateException("product unavailable"));
+
+        assertThrows(IllegalStateException.class, () -> service.place(request, authentication));
+
+        verifyNoInteractions(inventoryClient);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void inventoryClientFailurePreventsOrderSave() {
+        OrderRequest request = mock(OrderRequest.class);
+        when(request.getProductId()).thenReturn(3);
+        when(request.getWarehouse()).thenReturn("WH-A");
+        when(request.getQuantity()).thenReturn(4);
+        when(productClient.find(3)).thenReturn(
+                new ProductClient.ProductData(3, "Keyboard", "USB", 25, "Accessories"));
+        doThrow(new IllegalStateException("inventory unavailable"))
+                .when(inventoryClient).reserve(3, "WH-A", 4);
+
+        assertThrows(IllegalStateException.class, () -> service.place(request, authentication));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void placePassesProductWarehouseAndQuantityToInventoryClient() {
+        OrderRequest request = mock(OrderRequest.class);
+        when(request.getProductId()).thenReturn(8);
+        when(request.getWarehouse()).thenReturn("WH-B");
+        when(request.getQuantity()).thenReturn(2);
+        when(authentication.getName()).thenReturn("bob");
+        when(productClient.find(8)).thenReturn(
+                new ProductClient.ProductData(8, "Monitor", "4K", 200, "Displays"));
+        when(repository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.place(request, authentication);
+
+        verify(inventoryClient).reserve(8, "WH-B", 2);
+    }
 }
