@@ -29,7 +29,7 @@ public class Order {
 		this.quantity = quantity;
 		this.customerUsername = customerUsername; 
 		this.totalPrice = totalPrice; 
-		this.status = "CONFIRMED"; 
+		this.status = "PENDING_PAYMENT"; 
 		this.createdAt = LocalDateTime.now();
 	}
 	public int getId() 
@@ -59,6 +59,10 @@ public class Order {
 	public String getStatus() 
 	{ 
 		return status; 
+	}
+	void setStatus(String status) 
+	{ 
+		this.status = status; 
 	}
 	public LocalDateTime getCreatedAt() 
 	{ 

@@ -33,7 +33,7 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].productId").value(3))
                 .andExpect(jsonPath("$[0].customerUsername").value("alice"))
-                .andExpect(jsonPath("$[0].status").value("CONFIRMED"));
+                .andExpect(jsonPath("$[0].status").value("PENDING_PAYMENT"));
 
         verify(service).findAll();
     }

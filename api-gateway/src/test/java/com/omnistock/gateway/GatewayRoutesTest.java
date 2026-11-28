@@ -43,6 +43,8 @@ class GatewayRoutesTest {
                 properties.getProperty("spring.cloud.gateway.server.webmvc.routes[2].uri"));
         assertEquals("lb://order-service",
                 properties.getProperty("spring.cloud.gateway.server.webmvc.routes[3].uri"));
+        assertEquals("lb://payment-service",
+                properties.getProperty("spring.cloud.gateway.server.webmvc.routes[4].uri"));
     }
 
     @Test
@@ -62,6 +64,8 @@ class GatewayRoutesTest {
                 properties.getProperty("spring.cloud.gateway.server.webmvc.routes[2].predicates[0]"));
         assertEquals("Path=/orders/**",
                 properties.getProperty("spring.cloud.gateway.server.webmvc.routes[3].predicates[0]"));
+        assertEquals("Path=/payments/**",
+                properties.getProperty("spring.cloud.gateway.server.webmvc.routes[4].predicates[0]"));
     }
 
     private static class TestCorsRegistry extends CorsRegistry {

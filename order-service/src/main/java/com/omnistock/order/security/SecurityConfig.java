@@ -38,6 +38,9 @@ public class SecurityConfig {
                 		        "/v3/api-docs/**"
                 		    ).permitAll()
 
+                		.requestMatchers("/orders/internal/**")
+                		.hasRole("PAYMENT_SERVICE")
+
                         // Only customers place orders
                         .requestMatchers(
                                 HttpMethod.POST,

@@ -2,6 +2,7 @@ package com.omnistock.order;
 
 import com.omnistock.order.dto.OrderRequest;
 import com.omnistock.order.dto.OrderResponse;
+import com.omnistock.order.dto.OrderPaymentDetails;
 
 import jakarta.validation.Valid;
 
@@ -40,5 +41,19 @@ public class OrderController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(order);
+    }
+
+    @GetMapping("/internal/{orderId}/payment-info")
+    public ResponseEntity<OrderPaymentDetails> paymentInfo(
+            @PathVariable int orderId) {
+        return ResponseEntity.ok(service.paymentDetails(orderId));
+    }
+
+    @PutMapping("/internal/{orderId}/payment-status")
+    public ResponseEntity<Void> updatePaymentStatus(
+            @PathVariable int orderId,
+            @RequestParam String status) {
+        service.updatePaymentStatus(orderId, status);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -43,7 +44,7 @@ class OrderServiceTest {
 
         assertEquals(3, response.getProductId());
         assertEquals(100, response.getTotalPrice());
-        assertEquals("CONFIRMED", response.getStatus());
+        assertEquals("PENDING_PAYMENT", response.getStatus());
         verify(inventoryClient).reserve(3, "WH-A", 4);
         verify(repository).save(any(Order.class));
     }
@@ -98,5 +99,29 @@ class OrderServiceTest {
         service.place(request, authentication);
 
         verify(inventoryClient).reserve(8, "WH-B", 2);
+    }
+
+    @Test
+    void paymentStatusCanConfirmAPendingOrder() {
+        Order order = new Order(3, "WH-A", 2, "alice", 50);
+        when(repository.findById(10)).thenReturn(java.util.Optional.of(order));
+        when(repository.save(order)).thenReturn(order);
+
+        service.updatePaymentStatus(10, "PAID");
+
+        assertEquals("PAID", order.getStatus());
+        verify(repository).save(order);
+    }
+
+    @Test
+    void pendingOrderCannotBeMarkedRefunded() {
+        Order order = new Order(3, "WH-A", 2, "alice", 50);
+        when(repository.findById(10)).thenReturn(java.util.Optional.of(order));
+
+        assertThrows(
+                ResponseStatusException.class,
+                () -> service.updatePaymentStatus(10, "REFUNDED"));
+
+        verify(repository, never()).save(order);
     }
 }
