@@ -30,7 +30,6 @@ import com.omnistock.payment.dto.PaymentResponse;
 import com.omnistock.payment.entity.Payment;
 import com.omnistock.payment.enums.PaymentMethod;
 import com.omnistock.payment.enums.PaymentStatus;
-import com.omnistock.payment.enums.SimulationOutcome;
 import com.omnistock.payment.repository.PaymentRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,8 +68,7 @@ class PaymentServiceTest {
         when(repository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        PaymentResponse response = service.create(
-                request(SimulationOutcome.SUCCESS), customer);
+        PaymentResponse response = service.create(request(), customer);
 
         assertEquals(PaymentStatus.SUCCESS, response.getStatus());
         assertEquals("alice", response.getCustomerId());
@@ -82,19 +80,19 @@ class PaymentServiceTest {
     }
 
     @Test
-    void failedSimulationLeavesOrderUnpaid() {
+    void cardPaymentIsAutomaticallyMarkedSuccessful() {
         when(orderServiceClient.getPaymentInfo(42))
                 .thenReturn(new OrderPaymentInfo(42, "alice", 125, "PENDING_PAYMENT"));
         when(repository.findBySuccessfulOrderId(42)).thenReturn(Optional.empty());
         when(repository.save(any(Payment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        PaymentResponse response = service.create(
-                request(SimulationOutcome.FAILED), customer);
+        PaymentRequest request = request();
+        request.setPaymentMethod(PaymentMethod.CARD);
+        PaymentResponse response = service.create(request, customer);
 
-        assertEquals(PaymentStatus.FAILED, response.getStatus());
-
-        verify(orderServiceClient).updatePaymentStatus(42, "PAYMENT_FAILED");
+        assertEquals(PaymentStatus.SUCCESS, response.getStatus());
+        verify(orderServiceClient).updatePaymentStatus(42, "PAID");
     }
 
     @Test
@@ -105,10 +103,26 @@ class PaymentServiceTest {
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
                 () -> service.create(requestWithAmount(
-                        new BigDecimal("124.99"), SimulationOutcome.SUCCESS), customer));
+                        new BigDecimal("124.99")), customer));
 
         assertEquals(400, exception.getStatusCode().value());
 
+        verify(repository, never()).save(any());
+        verify(orderServiceClient, never()).updatePaymentStatus(any(Integer.class), any());
+    }
+
+    @Test
+    void missingPaymentMethodDoesNotCreatePaymentOrUpdateOrder() {
+        when(orderServiceClient.getPaymentInfo(42))
+                .thenReturn(new OrderPaymentInfo(42, "alice", 125, "PENDING_PAYMENT"));
+        PaymentRequest request = request();
+        request.setPaymentMethod(null);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.create(request, customer));
+
+        assertEquals(400, exception.getStatusCode().value());
         verify(repository, never()).save(any());
         verify(orderServiceClient, never()).updatePaymentStatus(any(Integer.class), any());
     }
@@ -120,7 +134,7 @@ class PaymentServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> service.create(request(SimulationOutcome.SUCCESS), customer));
+                () -> service.create(request(), customer));
 
         assertEquals(404, exception.getStatusCode().value());
 
@@ -140,7 +154,7 @@ class PaymentServiceTest {
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
-                () -> service.create(request(SimulationOutcome.SUCCESS), customer));
+                () -> service.create(request(), customer));
 
         assertEquals(409, exception.getStatusCode().value());
 
@@ -184,19 +198,15 @@ class PaymentServiceTest {
         verify(repository).save(payment);
     }
 
-    private PaymentRequest request(SimulationOutcome outcome) {
-        return requestWithAmount(new BigDecimal("125.00"), outcome);
+    private PaymentRequest request() {
+        return requestWithAmount(new BigDecimal("125.00"));
     }
 
-    private PaymentRequest requestWithAmount(
-            BigDecimal amount,
-            SimulationOutcome outcome) {
-
+    private PaymentRequest requestWithAmount(BigDecimal amount) {
         PaymentRequest request = new PaymentRequest();
         request.setOrderId(42);
         request.setAmount(amount);
         request.setPaymentMethod(PaymentMethod.UPI);
-        request.setSimulationOutcome(outcome);
 
         return request;
     }

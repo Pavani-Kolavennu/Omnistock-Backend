@@ -3,7 +3,6 @@ package com.omnistock.payment.dto;
 import java.math.BigDecimal;
 
 import com.omnistock.payment.enums.PaymentMethod;
-import com.omnistock.payment.enums.SimulationOutcome;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -21,9 +20,6 @@ public class PaymentRequest {
 
     @NotNull
     private PaymentMethod paymentMethod;
-
-    @NotNull
-    private SimulationOutcome simulationOutcome;
 
     public Integer getOrderId() {
         return orderId;
@@ -49,11 +45,4 @@ public class PaymentRequest {
         this.paymentMethod = paymentMethod;
     }
 
-    public SimulationOutcome getSimulationOutcome() {
-        return simulationOutcome;
-    }
-
-    public void setSimulationOutcome(SimulationOutcome simulationOutcome) {
-        this.simulationOutcome = simulationOutcome;
-    }
 }

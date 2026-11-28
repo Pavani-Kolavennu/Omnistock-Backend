@@ -1,8 +1,11 @@
 package com.omnistock.order.security;
 
+
 import java.io.IOException;
 import java.util.Collections;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -17,6 +20,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JWTAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(JWTAuthenticationFilter.class);
 
     private final JWTUtil jwtUtil;
 
@@ -33,18 +39,23 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        if (authHeader != null &&
-            authHeader.startsWith("Bearer ")) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+
+            logger.warn("No Bearer token received for {} {}",
+                    request.getMethod(), request.getRequestURI());
+
+        } else {
 
             String token = authHeader.substring(7);
 
             if (jwtUtil.validate(token)) {
 
-                String username =
-                        jwtUtil.extractUsername(token);
+                String username = jwtUtil.extractUsername(token);
+                String role = jwtUtil.extractRole(token);
 
-                String role =
-                        jwtUtil.extractRole(token);
+                logger.info("JWT accepted: username={}, role={}, method={}, path={}",
+                        username, role,
+                        request.getMethod(), request.getRequestURI());
 
                 SimpleGrantedAuthority authority =
                         new SimpleGrantedAuthority("ROLE_" + role);
@@ -59,9 +70,13 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
                         new WebAuthenticationDetailsSource()
                                 .buildDetails(request));
 
-                SecurityContextHolder
-                        .getContext()
+                SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
+
+            } else {
+
+                logger.error("JWT validation FAILED for {} {}",
+                        request.getMethod(), request.getRequestURI());
             }
         }
 

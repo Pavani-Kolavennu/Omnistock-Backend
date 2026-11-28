@@ -14,8 +14,8 @@ import com.omnistock.payment.client.OrderServiceClient;
 import com.omnistock.payment.dto.PaymentRequest;
 import com.omnistock.payment.dto.PaymentResponse;
 import com.omnistock.payment.entity.Payment;
+import com.omnistock.payment.enums.PaymentMethod;
 import com.omnistock.payment.enums.PaymentStatus;
-import com.omnistock.payment.enums.SimulationOutcome;
 import com.omnistock.payment.repository.PaymentRepository;
 
 import feign.FeignException;
@@ -44,6 +44,12 @@ public class PaymentService {
                     HttpStatus.BAD_REQUEST,
                     "Payment amount must match the order total");
         }
+        if (request.getPaymentMethod() != PaymentMethod.UPI
+                && request.getPaymentMethod() != PaymentMethod.CARD) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Payment method must be UPI or CARD");
+        }
 
         var existingSuccessfulPayment = repository.findBySuccessfulOrderId(order.id());
         if (existingSuccessfulPayment.isPresent()) {
@@ -68,14 +74,10 @@ public class PaymentService {
                 order.customerUsername(),
                 orderAmount,
                 request.getPaymentMethod());
-        payment.complete(request.getSimulationOutcome() == SimulationOutcome.SUCCESS
-                ? PaymentStatus.SUCCESS
-                : PaymentStatus.FAILED);
+        payment.complete(PaymentStatus.SUCCESS);
 
         Payment saved = repository.save(payment);
-        updateOrderStatus(
-                order.id(),
-                saved.getStatus() == PaymentStatus.SUCCESS ? "PAID" : "PAYMENT_FAILED");
+        updateOrderStatus(order.id(), "PAID");
         return new PaymentResponse(saved);
     }
 

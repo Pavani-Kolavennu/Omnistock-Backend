@@ -1,6 +1,7 @@
 package com.omnistock.payment.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,6 +25,7 @@ import com.omnistock.payment.dto.PaymentRequest;
 import com.omnistock.payment.dto.PaymentResponse;
 import com.omnistock.payment.enums.PaymentMethod;
 import com.omnistock.payment.enums.PaymentStatus;
+import com.omnistock.payment.exception.GlobalExceptionHandler;
 import com.omnistock.payment.service.PaymentService;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,6 +39,7 @@ class PaymentControllerTest {
     void setUp() {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new PaymentController(service))
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
@@ -63,8 +66,7 @@ class PaymentControllerTest {
                                 {
                                   "orderId": 42,
                                   "amount": 125.00,
-                                  "paymentMethod": "UPI",
-                                  "simulationOutcome": "SUCCESS"
+                                  "paymentMethod": "UPI"
                                 }
                                 """))
                 .andExpect(status().isCreated())
@@ -73,5 +75,25 @@ class PaymentControllerTest {
                 .andExpect(jsonPath("$.status").value("SUCCESS"));
 
         verify(service).create(any(PaymentRequest.class), any(Authentication.class));
+    }
+
+    @Test
+    void unsupportedPaymentMethodIsRejectedBeforeProcessing() throws Exception {
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken("alice", "token");
+
+        mockMvc.perform(post("/payments")
+                        .principal(authentication)
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "orderId": 42,
+                                  "amount": 125.00,
+                                  "paymentMethod": "NET_BANKING"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        verify(service, never()).create(any(PaymentRequest.class), any(Authentication.class));
     }
 }
