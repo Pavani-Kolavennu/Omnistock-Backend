@@ -1,9 +1,11 @@
 **/target
 **/.git
 **/.idea
+**/.vscode
 **/HELP.md
 **/mvnw
 **/mvnw.cmd
 **/.mvn
+
 .env
-.env.example
+.env.*
