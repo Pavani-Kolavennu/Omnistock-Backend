@@ -1,0 +1,9 @@
+**/target
+**/.git
+**/.idea
+**/HELP.md
+**/mvnw
+**/mvnw.cmd
+**/.mvn
+.env
+.env.example
